@@ -1,0 +1,9 @@
+sentence-transformers
+faiss-cpu
+mlflow
+networkx
+pypdf
+python-pptx
+python-docx
+beautifulsoup4
+requests

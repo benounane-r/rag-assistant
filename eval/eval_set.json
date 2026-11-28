@@ -1,0 +1,18 @@
+[
+  {"question": "What are the three goals of computer security?", "expected": ["W01"]},
+  {"question": "What is the difference between symmetric and asymmetric encryption?", "expected": ["W03", "W04"]},
+  {"question": "What are the three goals of computer security?", "expected": ["W01"]},
+  {"question": "What is the difference between symmetric and asymmetric encryption?", "expected": ["W03", "W04"]},
+  {"question": "How can a user prove who they are using something they know, have, or are?", "expected": ["W02"]},
+  {"question": "What is the difference between discretionary and mandatory access control?", "expected": ["W02", "W06"]},
+  {"question": "How should a server store user passwords safely?", "expected": ["W02", "W04"]},
+  {"question": "How do two people agree on a shared secret over an insecure channel?", "expected": ["W03", "W04"]},
+  {"question": "How does a digital signature prove who sent a message?", "expected": ["W04"]},
+  {"question": "How does a block cipher like AES process data?", "expected": ["W04"]},
+  {"question": "How can an attacker inject malicious code through a web form, and how do you prevent it?", "expected": ["W05"]},
+  {"question": "What is phishing and how can users and systems defend against it?", "expected": ["W05"]},
+  {"question": "How does an operating system keep one process from reading another process's memory?", "expected": ["W06"]},
+  {"question": "How does a firewall decide which packets to allow or block?", "expected": ["W09"]},
+  {"question": "How does a VPN protect traffic sent over the internet?", "expected": ["W09"]},
+  {"question": "What is a denial of service attack and how can it be reduced?", "expected": ["W09"]}
+]
