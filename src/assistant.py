@@ -5,6 +5,7 @@ from src.config import TOP_K
 import json, time
 from datetime import datetime
 from pathlib import Path
+from src.mailsearch import mail_search
 
 LOG = Path("logs/queries.jsonl")
 
@@ -32,7 +33,8 @@ class Assistant:
     def ask(self, question):
         t0 = time.time()
         standalone = self._standalone(question)
-        hits = search(standalone, self.index, self.chunks, self.model, top_k=TOP_K)
+        hits = (mail_search(standalone, self.index, self.chunks, self.model, TOP_K)
+        or search(standalone, self.index, self.chunks, self.model, top_k=TOP_K))
         messages = [{"role": "system", "content": SYSTEM}]
         for q, a in self.history[-self.max_turns:]:
             messages += [{"role": "user", "content": q},

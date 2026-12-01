@@ -5,5 +5,7 @@ networkx
 pypdf
 python-pptx
 python-docx
+pywin32
 beautifulsoup4
 requests
+streamlit
