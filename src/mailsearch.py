@@ -19,6 +19,12 @@ chat chats talk talked conversation send sent receive received wrote write writt
 replied replies hoca professor prof instructor teacher regarding when who which where
 whats""".split())
 
+GENERIC = set("""service services support noreply reply team info admin news help mail
+notifications notification account accounts office classroom google microsoft outlook
+update updates""".split())
+CUE = re.compile(r"\b(e-?mails?|mails?|messages?|wrote|write|sent|send|said|say|says|"
+                 r"reply|replied|chat|talk|talked|hoca|professor|prof|instructor|teacher|"
+                 r"announcements?|told|tell|from)\b|what'?s new")
 RECENT = re.compile(r"\b(last|latest|recent|newest|most recent|en son|son)\b|what'?s new")
 MAILISH = re.compile(r"\b(e-?mails?|mails?|messages?|sent|send|wrote|replied|"
                      r"announcements?)\b|what'?s new")
@@ -39,15 +45,18 @@ def words(s, n=3):
 
 @lru_cache(maxsize=None)
 def people_tokens(field):
-    """Name words from a From/To field (display names and address local parts)."""
+    """Name words from a From/To field. Uses display names; falls back to the
+    address local part only when a person has no display name."""
     toks = set()
     for piece in re.split(r"[;,]", field or ""):
-        m = re.search(r"<([^>]+)>|(\S+@\S+)", piece)
         name = re.sub(r"<[^>]*>|\S+@\S+", " ", piece)
-        toks.update(words(name))
-        if m:
-            toks.update(words((m.group(1) or m.group(2)).split("@")[0]))
-    return frozenset(toks)
+        found = set(words(name))
+        if not found:
+            m = re.search(r"<([^>]+)>|(\S+@\S+)", piece)
+            if m:
+                found = set(words((m.group(1) or m.group(2)).split("@")[0]))
+        toks |= found
+    return frozenset(toks - GENERIC)
 
 
 def _people(c):
@@ -76,11 +85,15 @@ def mail_filter(query, chunks):
         known |= _people(chunks[i])
     matched = {k for t in qtoks for k in known
                if len(k) >= 4 and (t == k or SequenceMatcher(None, t, k).ratio() >= 0.82)}
+    idxs = None
     if matched:
-        idxs = [i for i in mail_idx if matched & _people(chunks[i])]
-    elif recent and MAILISH.search(q):
+        cand = [i for i in mail_idx if matched & _people(chunks[i])]
+        strong = any(len(matched & _people(chunks[i])) >= 2 for i in cand)   # first + last name
+        if cand and (CUE.search(q) or strong):
+            idxs = cand
+    if idxs is None and recent and MAILISH.search(q):
         idxs = mail_idx
-    else:
+    if idxs is None:
         return None
     me = set(MY_NAMES)
     mine = lambda i: bool(me & people_tokens(chunks[i].get("author")))
@@ -91,14 +104,18 @@ def mail_filter(query, chunks):
     return idxs, recent
 
 
-def _latest(idxs, chunks, top_k, n_mails=3):
+SINGLE = re.compile(r"\b(last|latest|most recent|newest)\b")
+PLURAL = re.compile(r"what'?s new|\b(e-?mails|messages|announcements|mails)\b")
+
+
+def _latest(idxs, chunks, top_k, n_mails=3, per_mail=2):
     by_doc = {}
     for i in idxs:
         by_doc.setdefault(chunks[i]["doc_id"], []).append(i)
     docs = sorted(by_doc.values(), key=lambda ii: _when(chunks[ii[0]]), reverse=True)
     out = []
     for ii in docs[:n_mails]:
-        out += [(1.0, chunks[i]) for i in ii[:2]]
+        out += [(1.0, chunks[i]) for i in ii[:per_mail]]
     return out[:top_k]
 
 
@@ -117,5 +134,43 @@ def mail_search(query, index, chunks, model, top_k=6):
         return None
     idxs, recent = found
     if recent:
-        return _latest(idxs, chunks, top_k)
+        q = norm(query)
+        if SINGLE.search(q) and not PLURAL.search(q):
+            return _latest(idxs, chunks, top_k, n_mails=1, per_mail=3)   # code picks THE last email
+        return _latest(idxs, chunks, top_k, n_mails=5, per_mail=1)      # short newest-first list
     return _rank(query, idxs, index, chunks, model, top_k)
+
+
+# --- source routing: "from OIS", "in LMS" ... -------------------------------
+EXPLICIT = {
+    "ois": re.compile(r"\bois\b"),
+    "lms": re.compile(r"\b(lms|mylms)\b"),
+}
+# "my grade / my gpa / my transcript..." are answered by the student system
+PERSONAL_RECORD = re.compile(
+    r"\bmy\b.*\b(grades?|gpa|transcript|attendance|timetable|schedule|ects|credits?)\b"
+    r"|\b(grades?|gpa|transcript|attendance)\b.*\bin ois\b")
+
+
+def source_hint(query, chunks):
+    q = norm(query)
+    for src, rx in EXPLICIT.items():
+        if rx.search(q) and any(c.get("source") == src for c in chunks):
+            return src
+    if PERSONAL_RECORD.search(q) and any(c.get("source") == "ois" for c in chunks):
+        return "ois"
+    return None
+
+
+def retrieve(query, index, chunks, model, top_k=5):
+    """What the assistant actually does: pick the source the user named,
+    else mail-aware search, else plain semantic search."""
+    from src.index import search
+    src = source_hint(query, chunks)
+    if src:
+        idxs = [i for i, c in enumerate(chunks) if c.get("source") == src]
+        if idxs:
+            # grade tables are split across chunks: give the model more of the page
+            return _rank(query, idxs, index, chunks, model, max(top_k, 10))
+    return (mail_search(query, index, chunks, model, top_k)
+            or search(query, index, chunks, model, top_k=top_k))

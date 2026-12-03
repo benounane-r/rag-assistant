@@ -14,5 +14,9 @@
   {"question": "How does an operating system keep one process from reading another process's memory?", "expected": ["W06"]},
   {"question": "How does a firewall decide which packets to allow or block?", "expected": ["W09"]},
   {"question": "How does a VPN protect traffic sent over the internet?", "expected": ["W09"]},
-  {"question": "What is a denial of service attack and how can it be reduced?", "expected": ["W09"]}
+  {"question": "What is a denial of service attack and how can it be reduced?", "expected": ["W09"]},
+  {"question": "What did Muhammet Abdelati say about the midterm exam questions?", "expected": ["Midterm Exam"]},
+  {"question": "What did Mustafa Alheswani write about the cyber security project?", "expected": ["Cyber security project"]},
+  {"question": "What is the Erasmus internship announcement about?", "expected": ["Erasmus"]},
+  {"question": "What was the disaster awareness training announcement?", "expected": ["Afet"]}
 ]

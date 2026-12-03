@@ -7,3 +7,7 @@ mlruns/
 mlartifacts/
 mlflow.db
 .env
+browser_profile/
+browser_profile*/
+browser_profile_chrome/
+sources_out.txt

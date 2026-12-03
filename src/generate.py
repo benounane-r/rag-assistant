@@ -1,7 +1,7 @@
 import requests
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
-LLM_NAME = "qwen2.5:3b"
+LLM_NAME = "qwen2.5:7b" 
 
 SYSTEM = (
     "You are a study assistant for a university course. Answer using ONLY "
@@ -15,6 +15,13 @@ SYSTEM = (
     "don't know."
     "Do not mention images, figures or slides; explain the content directly."
 )
+SYSTEM += (
+    " Never guess grades, dates, deadlines or numbers. "
+    "A course's exam weight (for example '30%') is NOT the student's grade. "
+    "If the exact value is not written in the context, say: "
+    "\"I couldn't find that in the data I have.\""
+)
+SYSTEM += " Write maths in plain text only, never LaTeX."
 
 def build_prompt(question, hits):
     blocks = []
@@ -38,7 +45,7 @@ def generate(question, hits):
     return r.json()["message"]["content"]
 
 
-def chat(messages, temperature=0.2):
+def chat(messages, temperature=0.2,  max_tokens=700):
     r = requests.post(
         OLLAMA_URL,
         json={
@@ -47,7 +54,7 @@ def chat(messages, temperature=0.2):
             "stream": False,
             "options": {
                 "temperature": temperature,
-                "num_predict": 700,
+                "num_predict": max_tokens,
                 "num_ctx": 4096,
             },
         },

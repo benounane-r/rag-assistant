@@ -1,4 +1,5 @@
-from src.index import search
+from src.mailsearch import retrieve
+
 
 def evaluate(eval_set, index, chunks, model, k=5):
     ks = [1, 3, 5]
@@ -7,7 +8,7 @@ def evaluate(eval_set, index, chunks, model, k=5):
     for item in eval_set:
         exp = item["expected"]
         exp = exp if isinstance(exp, list) else [exp]
-        results = search(item["question"], index, chunks, model, top_k=max(ks))
+        results = retrieve(item["question"], index, chunks, model, max(ks))
         rank_found = None
         for rank, (score, c) in enumerate(results, 1):
             if any(e.lower() in c["title"].lower() for e in exp):
